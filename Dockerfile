@@ -1,6 +1,6 @@
 # Build stage
 # Always run on the native host architecture to avoid QEMU emulation
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26.3-alpine AS builder
 
 # Build arguments
 ARG VERSION=dev
