@@ -26,6 +26,7 @@ type Server struct {
 	handler              http.Handler // instrumented handler, built once, shared by all listeners
 	tsLocalClient        *local.Client
 	appsDisplayed        prometheus.Gauge
+	projectsDisplayed    prometheus.Gauge
 	servicesDisplayed    prometheus.Gauge
 	uniqueVisitors       *prometheus.GaugeVec
 	seenVisitors         map[string]struct{}
@@ -39,6 +40,7 @@ type Server struct {
 type PageData struct {
 	Config        *Config
 	Apps          []IngressInfo
+	Projects      []IngressInfo
 	Services      []IngressInfo
 	Error         string
 	DemoMode      bool
@@ -83,6 +85,12 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 	})
 	prometheus.MustRegister(appsDisplayed)
 
+	projectsDisplayed := prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "gohome_projects_displayed",
+		Help: "Number of projects currently displayed on the homepage.",
+	})
+	prometheus.MustRegister(projectsDisplayed)
+
 	servicesDisplayed := prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "gohome_services_displayed",
 		Help: "Number of services currently displayed on the homepage.",
@@ -104,6 +112,7 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 		port:                 port,
 		mux:                  mux,
 		appsDisplayed:        appsDisplayed,
+		projectsDisplayed:    projectsDisplayed,
 		servicesDisplayed:    servicesDisplayed,
 		uniqueVisitors:       uniqueVisitors,
 		seenVisitors:         make(map[string]struct{}),
@@ -195,22 +204,25 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Load ingresses
-	apps, services, err := s.k8sClient.GetVisibleIngresses(ctx)
+	apps, projects, services, err := s.k8sClient.GetVisibleIngresses(ctx)
 	if err != nil {
 		log.Printf("Warning: Error loading ingresses: %v", err)
 		// Continue with empty slices instead of failing
 		apps = []IngressInfo{}
+		projects = []IngressInfo{}
 		services = []IngressInfo{}
 	}
 
 	// Update the displayed gauges.
 	s.appsDisplayed.Set(float64(len(apps)))
+	s.projectsDisplayed.Set(float64(len(projects)))
 	s.servicesDisplayed.Set(float64(len(services)))
 
 	// Prepare page data
 	data := PageData{
 		Config:        config,
 		Apps:          apps,
+		Projects:      projects,
 		Services:      services,
 		DemoMode:      s.k8sClient == nil,
 		TailscaleUser: tailscaleUser,
@@ -279,6 +291,7 @@ func (s *Server) renderError(w http.ResponseWriter, message string) {
 			Bookmarks: []Bookmark{},
 		},
 		Apps:     []IngressInfo{},
+		Projects: []IngressInfo{},
 		Services: []IngressInfo{},
 		DemoMode: s.k8sClient == nil,
 	}

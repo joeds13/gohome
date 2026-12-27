@@ -23,6 +23,9 @@ const (
 	NameAnnotation = "gohome.stringer.sh/name"
 	// AppAnnotation is the annotation key to mark an ingress as a top-level app
 	AppAnnotation = "gohome.stringer.sh/app"
+	// ProjectAnnotation is the annotation key to mark an ingress as a project being built.
+	// It takes precedence over AppAnnotation.
+	ProjectAnnotation = "gohome.stringer.sh/project"
 )
 
 // IngressInfo represents a simplified ingress for display
@@ -34,6 +37,7 @@ type IngressInfo struct {
 	Tailscale       bool
 	TailscaleFunnel bool
 	IsApp           bool
+	IsProject       bool
 }
 
 // K8sClient wraps the Kubernetes client
@@ -104,17 +108,18 @@ func (k *K8sClient) GetClientset() *kubernetes.Clientset {
 }
 
 // GetVisibleIngresses returns all ingresses that should be displayed on the homepage,
-// split into apps (annotated with gohome.stringer.sh/app: "true") and regular services.
-func (k *K8sClient) GetVisibleIngresses(ctx context.Context) (apps []IngressInfo, services []IngressInfo, err error) {
+// split into apps (annotated with gohome.stringer.sh/app: "true"), projects (annotated with
+// gohome.stringer.sh/project: "true") and regular services.
+func (k *K8sClient) GetVisibleIngresses(ctx context.Context) (apps, projects, services []IngressInfo, err error) {
 	if k == nil || k.clientset == nil {
 		log.Printf("Info: Kubernetes client not available, returning demo ingresses")
-		demoApps, demoServices := k.getDemoIngresses()
-		return demoApps, demoServices, nil
+		demoApps, demoProjects, demoServices := k.getDemoIngresses()
+		return demoApps, demoProjects, demoServices, nil
 	}
 
 	ingresses, err := k.clientset.NetworkingV1().Ingresses("").List(ctx, metav1.ListOptions{})
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to list ingresses: %w", err)
+		return nil, nil, nil, fmt.Errorf("failed to list ingresses: %w", err)
 	}
 
 	for _, ingress := range ingresses.Items {
@@ -130,22 +135,28 @@ func (k *K8sClient) GetVisibleIngresses(ctx context.Context) (apps []IngressInfo
 			continue
 		}
 
-		if info.IsApp {
+		switch {
+		case info.IsProject:
+			projects = append(projects, info)
+		case info.IsApp:
 			apps = append(apps, info)
-		} else {
+		default:
 			services = append(services, info)
 		}
 	}
 
-	// Sort both slices alphabetically by name
+	// Sort each slice alphabetically by name
 	sort.Slice(apps, func(i, j int) bool {
 		return apps[i].Name < apps[j].Name
+	})
+	sort.Slice(projects, func(i, j int) bool {
+		return projects[i].Name < projects[j].Name
 	})
 	sort.Slice(services, func(i, j int) bool {
 		return services[i].Name < services[j].Name
 	})
 
-	return apps, services, nil
+	return apps, projects, services, nil
 }
 
 // isTailscaleIngress returns true when the ingress is managed by the Tailscale operator.
@@ -177,6 +188,7 @@ func (k *K8sClient) extractIngressInfo(ingress *networkingv1.Ingress) IngressInf
 		Tailscale:       isTailscaleIngress(ingress),
 		TailscaleFunnel: isTailscaleIngress(ingress) && ingress.Annotations["tailscale.com/funnel"] == "true",
 		IsApp:           ingress.Annotations[AppAnnotation] == "true",
+		IsProject:       ingress.Annotations[ProjectAnnotation] == "true",
 	}
 
 	// Extract the first path from spec rules if available
@@ -225,9 +237,9 @@ func (k *K8sClient) extractIngressInfo(ingress *networkingv1.Ingress) IngressInf
 	return info
 }
 
-// getDemoIngresses returns example ingresses for demo mode, split into apps and services.
-func (k *K8sClient) getDemoIngresses() ([]IngressInfo, []IngressInfo) {
-	apps := []IngressInfo{
+// getDemoIngresses returns example ingresses for demo mode, split into apps, projects and services.
+func (k *K8sClient) getDemoIngresses() (apps, projects, services []IngressInfo) {
+	apps = []IngressInfo{
 		{
 			Name:  "freshrss",
 			Host:  "rss.example.com",
@@ -243,7 +255,17 @@ func (k *K8sClient) getDemoIngresses() ([]IngressInfo, []IngressInfo) {
 			IsApp: true,
 		},
 	}
-	services := []IngressInfo{
+	projects = []IngressInfo{
+		{
+			Name:      "my-project",
+			Host:      "my-project.example-tailnet.ts.net",
+			Path:      "/",
+			URL:       "https://my-project.example-tailnet.ts.net/",
+			Tailscale: true,
+			IsProject: true,
+		},
+	}
+	services = []IngressInfo{
 		{
 			Name: "grafana",
 			Host: "grafana.example.com",
@@ -284,5 +306,5 @@ func (k *K8sClient) getDemoIngresses() ([]IngressInfo, []IngressInfo) {
 			URL:  "https://portainer.example.com/",
 		},
 	}
-	return apps, services
+	return apps, projects, services
 }

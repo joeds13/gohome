@@ -273,6 +273,25 @@ body {
     box-shadow: 0 8px 25px rgba(16, 185, 129, 0.15);
 }
 
+/* Project cards — things being built */
+.project-card::before {
+    background: linear-gradient(90deg, #ec4899, #db2777);
+}
+
+.project-card:hover {
+    border-color: #ec4899;
+    box-shadow: 0 8px 25px rgba(236, 72, 153, 0.15);
+}
+
+.project-card .service-url {
+    color: #ec4899;
+}
+
+/* Tailscale project card variant */
+.project-card--tailscale::before {
+    background: linear-gradient(90deg, #2563eb, #ec4899);
+}
+
 /* Tailscale service card variant */
 .service-card--tailscale::before {
     background: linear-gradient(90deg, #2563eb, #7c3aed);
