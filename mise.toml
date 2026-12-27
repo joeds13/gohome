@@ -1,8 +1,9 @@
 [tools]
 fnox = "latest"
 go = "1.26"
+golangci-lint = "2.16.0"
 kustomize = "latest"
-"github:joeds13/annover" = "latest"
+"github:joeds13/annover" = "2026.14"
 watchexec = "latest"
 prek = "latest"
 
@@ -57,6 +58,14 @@ run = "go fmt ./..."
 [tasks.vet]
 description = "Run go vet"
 run = "go vet ./..."
+
+[tasks.lint]
+description = "Check formatting and lint"
+run = ["test -z \"$(gofmt -s -l . | tee /dev/stderr)\"", "golangci-lint run"]
+
+[tasks.check]
+description = "Lint and test"
+depends = ["lint", "test"]
 
 [tasks.deps]
 description = "Download dependencies"
@@ -192,9 +201,19 @@ echo "Git commit: $(git rev-parse HEAD 2>/dev/null || echo 'unknown')"
 echo "Git branch: $(git branch --show-current 2>/dev/null || echo 'unknown')"
 """
 
-[tasks.release]
-description = "Tag and push a new CalVer release using annover — triggers the GitHub Actions release pipeline"
-run = "fnox exec --if-missing error --only GITHUB_TOKEN -- annover bump"
+[tasks.bump]
+description = "Release the next version with annover: commits, tags and pushes"
+depends = ["check"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+stop() { echo "$1" >&2; exit 1; }
+[ "$(git branch --show-current)" = main ] || stop "Release from main"
+[ -z "$(git status --porcelain)" ] || stop "Commit or remove your changes first"
+git fetch --quiet --tags origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || stop "Push or pull first: main differs from origin"
+GITHUB_TOKEN="$(gh auth token)" annover bump
+"""
 
 [tasks.test-demo]
 description = "Test local setup (demo mode)"

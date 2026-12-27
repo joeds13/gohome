@@ -12,7 +12,8 @@ mise run build        # Build binary to bin/gohome
 mise run test         # go test -v ./...
 mise run fmt          # go fmt ./...
 mise run vet          # go vet ./...
-mise run release      # Cut a CalVer release via annover (pushes tag → triggers CI)
+mise run check        # Lint and test (what CI runs)
+mise run bump         # Check, then cut a CalVer release via annover (pushes tag → triggers CI)
 prek run -a           # Run all pre-commit hooks across all files
 ```
 
@@ -38,13 +39,14 @@ Browser/Tailscale → tsnet (:443) or local (:8080)
 - `internal/server.go` — HTTP handler, routing, Tailscale identity resolution, template rendering
 - `internal/k8s.go` — Kubernetes client; ingress discovery and classification
 - `internal/config.go` — ConfigMap-based bookmark parsing
-- `templates/index.html` — single Go template; apps/services/bookmarks sections
+- `templates/index.html` — single Go template; apps/projects/services/bookmarks sections
 - `static/style.css` — dark monospaced theme (JetBrains Mono, cyan/purple accents)
 
 ### Kubernetes integration
 
 Reads ingresses across all namespaces and classifies them:
 - `gohome.stringer.sh/app: "true"` → Apps section
+- `gohome.stringer.sh/project: "true"` → Projects section (wins over `app`)
 - `gohome.stringer.sh/hide: "true"` → Hidden
 - `gohome.stringer.sh/name: "..."` → Override display name
 - `ingressClassName: tailscale` → hostname read from LoadBalancer status, tsnet/Funnel badge shown
@@ -59,7 +61,7 @@ Viewer identity is resolved two ways: via the `Tailscale-User-Login` header (whe
 
 ### Versioning
 
-CalVer (`YYYY.N`). `mise run release` calls `annover bump` which creates the tag and GitHub release. The tag push triggers `.github/workflows/release.yml`, which builds multi-arch binaries and Docker image, uploads assets, then uses annover deploy to update the GitOps repo (`joeds13/turingpi_talos_cluster`, `gohome/kustomization.yaml`). Version is injected at build time via `-ldflags "-X main.Version=..."`.
+CalVer (`YYYY.N`). `mise run bump` runs the checks, then `annover bump`, which creates the tag and GitHub release. The tag push triggers `.github/workflows/release.yml`, which runs `mise run check`, builds the arm64 Docker image, then uses annover deploy to update the GitOps repo (`joeds13/turingpi_talos_cluster`, `gohome/kustomization.yaml`). Version is injected at build time via `-ldflags "-X main.Version=..."`.
 
 ## Environment variables
 

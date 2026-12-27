@@ -5,8 +5,9 @@ A modern, clean personal homepage for your home cluster that displays Kubernetes
 ## Features
 
 - 🚀 **Apps Section**: Pin frequently-used ingresses to a prominent row above Services using an annotation
+- 🛠️ **Projects Section**: Group the things you are building between Apps and Services
 - 🔗 **Automatic Service Discovery**: Lists all Kubernetes ingresses in alphabetical order
-- 🏷️ **Flexible Annotations**: Hide ingresses, override display names, or promote them to Apps
+- 🏷️ **Flexible Annotations**: Hide ingresses, override display names, or promote them to Apps or Projects
 - 📚 **Custom Bookmarks**: Configure additional bookmarks via ConfigMaps
 - 🎨 **Modern Design**: Clean, techy aesthetic with monospaced fonts
 - ⚡ **Lightweight**: Minimal resource usage, perfect for home clusters
@@ -19,6 +20,7 @@ The homepage features:
 
 - A clean header with cluster status indicator
 - **Apps section** (green accent) — pinned, frequently-used services shown prominently at the top
+- **Projects section** (pink accent) — things you are building, shown between Apps and Services
 - **Services section** (cyan/purple accent) — all other visible ingresses listed alphabetically
 - Bookmarks section organized by categories
 - Real-time timestamp in the footer
@@ -43,9 +45,9 @@ kubectl apply -k https://github.com/joeds13/gohome/k8s
 This will:
 
 - Create the gohome namespace
-- Deploy with pre-built multi-arch images from ghcr.io
+- Deploy with the pre-built image from ghcr.io
 - Set up RBAC, ConfigMap, Service, and Ingress
-- Support: linux/amd64, linux/arm64, linux/arm/v7
+- Support: linux/arm64
 
 ### 2. Clone and Deploy Locally
 
@@ -125,52 +127,9 @@ kubectl edit ingress gohome -n gohome
 kubectl apply -f k8s/ingress.yaml
 ```
 
-## 🏗️ Multi-Architecture Support
+## Container Image
 
-GoHome provides pre-built container images for multiple architectures:
-
-- **linux/amd64** - Standard x86_64 systems
-- **linux/arm64** - ARM64 systems (Apple Silicon, newer ARM servers)
-- **linux/arm/v7** - ARMv7 systems (Raspberry Pi, etc.)
-
-Images are automatically built using GitHub Actions and published to GitHub Container Registry (`ghcr.io`).
-
-### Using Pre-built Images
-
-The deployment manifests automatically use the multi-arch images:
-
-```yaml
-# k8s/deployment.yaml
-spec:
-  template:
-    spec:
-      containers:
-      - name: gohome
-        image: ghcr.io/joeds13/gohome:latest  # Multi-arch image
-```
-
-### GitHub Actions CI/CD
-
-The project includes comprehensive GitHub Actions workflows:
-
-- **🔄 Continuous Integration** (`build.yml`)
-  - Runs on every push and PR
-  - Tests, linting, security scans
-  - Multi-arch builds for amd64 and arm64
-  - Automatic image publishing
-
-- **🚀 Release Automation** (`release.yml`)
-  - Triggered on version tags
-  - Builds binaries for multiple platforms
-  - Creates GitHub releases with assets
-  - Publishes multi-arch container images
-  - Generates SBOMs and security reports
-
-- **✅ Pull Request Validation** (`pr.yml`)
-  - Code quality checks
-  - Kubernetes manifest validation
-  - Security scanning
-  - Documentation checks
+Releases publish `ghcr.io/joeds13/gohome` for **linux/arm64**, which is what the cluster runs. For another architecture, build it yourself with `docker build .`.
 
 ### 6. Customize Bookmarks
 
@@ -190,11 +149,12 @@ kubectl edit configmap gohome-config -n gohome
 
 ### Ingress Annotations
 
-GoHome supports three annotations on `Ingress` resources:
+GoHome supports four annotations on `Ingress` resources:
 
 | Annotation | Value | Effect |
 |---|---|---|
 | `gohome.stringer.sh/app` | `"true"` | Promotes the ingress to the **Apps** section (shown above Services) |
+| `gohome.stringer.sh/project` | `"true"` | Lists the ingress in the **Projects** section (between Apps and Services); takes precedence over `app` |
 | `gohome.stringer.sh/hide` | `"true"` | Hides the ingress from the homepage entirely |
 | `gohome.stringer.sh/name` | any string | Overrides the display name shown on the card |
 
@@ -225,6 +185,16 @@ spec:
                 name: freshrss
                 port:
                   number: 80
+```
+
+#### Listing an ingress under Projects
+
+Add `gohome.stringer.sh/project: "true"` to the ingress of anything you are building. It will appear in the pink-accented **Projects** section between Apps and Services, and nowhere else:
+
+```yaml
+metadata:
+  annotations:
+    gohome.stringer.sh/project: "true"  # Listed under Projects
 ```
 
 #### Hiding an ingress
@@ -297,6 +267,7 @@ GoHome exposes Prometheus metrics at `/metrics`. The following application-speci
 | Metric | Type | Description |
 |---|---|---|
 | `gohome_apps_displayed` | Gauge | Number of Apps currently shown in the Apps section |
+| `gohome_projects_displayed` | Gauge | Number of Projects currently shown in the Projects section |
 | `gohome_services_displayed` | Gauge | Number of ingresses currently shown in the Services section |
 | `gohome_unique_visitors` | Gauge (labelled `email`) | Unique Tailscale users who have loaded the homepage |
 | `gohome_http_requests_total` | Counter | Total HTTP requests by `code` and `method` |
@@ -358,7 +329,7 @@ mise dev-demo
 # Build for current platform (with version info)
 mise build
 
-# Build Docker image (multi-arch capable)
+# Build Docker image
 mise docker-build
 
 # Cross-compile for different platforms
@@ -370,33 +341,13 @@ GOOS=darwin GOARCH=arm64 mise build
 mise version
 ```
 
-### GitHub Actions Integration
-
-The project uses GitHub Actions for automated CI/CD:
+### Checks
 
 ```bash
-# Trigger builds on push to main
-git push origin main
-
-# Create a release (triggers full multi-arch build)
-git tag v1.0.0
-git push origin v1.0.0
+mise run check
 ```
 
-The release workflow will:
-
-- Build multi-arch containers (amd64, arm64, arm/v7)
-- Create GitHub release with binaries
-- Run security scans and generate SBOMs
-- Update container registries
-
-### Container Registries
-
-Images are published to:
-- **GitHub Container Registry**: `ghcr.io/joeds13/gohome:latest`
-- **Docker Hub** (optional): `joeds13/gohome:latest`
-
-All images support multiple architectures and are automatically selected based on your system.
+CI runs this and builds the image on every push to `main` and every pull request.
 
 ## Security
 
@@ -482,29 +433,20 @@ The codebase is organized for easy extension:
 1. Fork the repository
 2. Create a feature branch: `git checkout -b feature/amazing-feature`
 3. Make your changes
-4. Run quality checks: `mise test && mise vet && mise fmt`
+4. Run quality checks: `mise run check`
 5. Test the build: `mise build && mise docker-build`
 6. Submit a pull request
 
-### Development Workflow
+## Release
 
-The project uses GitHub Actions for quality assurance:
+Versions are `<year>.<number>`, from [annover](https://github.com/joeds13/annover).
+On an up-to-date `main` with nothing uncommitted:
 
-- **All PRs** trigger validation workflows
-- **Code quality** checks (linting, formatting, security)
-- **Multi-arch builds** ensure compatibility
-- **Kubernetes manifest** validation
-- **Automated security** scanning
+```sh
+mise run bump
+```
 
-### Release Process
-
-1. Update version in code if needed
-2. Create and push a git tag: `git tag v1.x.x && git push origin v1.x.x`
-3. GitHub Actions automatically:
-   - Builds multi-arch container images
-   - Creates GitHub release with binaries
-   - Publishes to container registries
-   - Generates security reports
+This runs the checks, points `k8s/kustomization.yaml` at the new version, then commits, tags, pushes and creates a GitHub release. The tag makes CI publish `ghcr.io/joeds13/gohome` with that version, then update the cluster repo, which deploys it. That last step needs a `GITOPS_TOKEN` secret that can write to `turingpi_talos_cluster`. `/version` shows what is running.
 
 ## License
 

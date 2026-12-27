@@ -5,60 +5,22 @@ on:
     branches: [main]
   pull_request:
 
-env:
-  GO_VERSION: "1.26"
+permissions:
+  contents: read
 
+# The Release workflow tests and builds version bumps.
 jobs:
   check:
-    name: Check
-    runs-on: ubuntu-latest
-
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore: bump version to ') }}"
+    runs-on: ubuntu-26.04-arm
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
-      - uses: j178/prek-action@cbc2f23eb5539cf20d82d1aabd0d0ecbcc56f4e3 # v2.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      - run: mise run check
 
-  validate:
-    name: Code Quality & Tests
-    runs-on: ubuntu-latest
-
+  image:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore: bump version to ') }}"
+    runs-on: ubuntu-26.04-arm
     steps:
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Install Go and other tools
-        uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
-
-      - name: Run tests
-        run: |
-          go mod download
-          go test -v -race ./...
-          go vet ./...
-
-      - name: Check formatting
-        run: |
-          if [ "$(gofmt -s -l . | wc -l)" -gt 0 ]; then
-            gofmt -s -l .
-            exit 1
-          fi
-
-  docker-test:
-    name: Docker Build Test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
-
-      - name: Build Docker image
-        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
-        with:
-          context: .
-          platforms: linux/amd64
-          push: false
-          tags: gohome:test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build .
