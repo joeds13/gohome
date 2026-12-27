@@ -273,31 +273,11 @@ func (s *Server) resolveViewer(ctx context.Context, r *http.Request) string {
 // handleHealth handles health checks
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte("OK"))
+	_, _ = w.Write([]byte("OK"))
 }
 
 // handleVersion handles returning version
 func (s *Server) handleVersion(w http.ResponseWriter, _ *http.Request, Version string) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(Version))
-}
-
-// renderError renders an error page
-func (s *Server) renderError(w http.ResponseWriter, message string) {
-	data := PageData{
-		Error: message,
-		Config: &Config{
-			Title:     "Go Home",
-			Bookmarks: []Bookmark{},
-		},
-		Apps:     []IngressInfo{},
-		Projects: []IngressInfo{},
-		Services: []IngressInfo{},
-		DemoMode: s.k8sClient == nil,
-	}
-
-	err := s.templates.ExecuteTemplate(w, "index.html", data)
-	if err != nil {
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-	}
 }

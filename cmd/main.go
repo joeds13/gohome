@@ -111,7 +111,7 @@ func main() {
 		Hostname: tsnetHostname,
 		Dir:      tsnetStateDir,
 	}
-	defer tsnetServer.Close()
+	defer func() { _ = tsnetServer.Close() }()
 
 	// Obtain a TLS listener before starting goroutines so we can fail fast
 	// if tailscale is unavailable. ListenTLS automatically fetches and renews
