@@ -48,7 +48,7 @@ KUBECONFIG= fnox exec --only TS_AUTHKEY -- go run cmd/main.go
 description = "Run tests"
 run = """
 echo "Running tests..."
-go test -v ./...
+go test -v -race ./...
 """
 
 [tasks.fmt]
