@@ -39,6 +39,8 @@ jobs:
   deploy:
     needs: [check, image]
     runs-on: ubuntu-26.04-arm
+    # Public repo only: keeps GITOPS_TOKEN out of reach of other branches (see README).
+    environment: release
     permissions:
       contents: read
       packages: write

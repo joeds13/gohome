@@ -63,6 +63,8 @@ Viewer identity is resolved two ways: via the `Tailscale-User-Login` header (whe
 
 CalVer (`YYYY.N`). `mise run bump` runs the checks, then `annover bump`, which creates the tag and GitHub release. The tag push triggers `.github/workflows/release.yml`, which runs `mise run check`, builds the arm64 Docker image, then uses annover deploy to update the GitOps repo (`joeds13/turingpi_talos_cluster`, `gohome/kustomization.yaml`). Version is injected at build time via `-ldflags "-X main.Version=..."`.
 
+Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version tags only), not in repository secrets. The private sibling repos do not do this, so keep `environment: release` when copying their workflows. See "Protecting the deploy token" in the README.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
