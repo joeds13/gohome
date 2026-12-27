@@ -19,6 +19,8 @@ prek run -a           # Run all pre-commit hooks across all files
 
 Single test: `go test -v -run TestName ./internal/...`
 
+Tests in `internal/` use a real clientset against a fake Kubernetes API (`newTestClientset`) and fake tailscaled through `local.Client.Transport`. Nothing tests joining a tailnet.
+
 ## Architecture
 
 GoHome is a Kubernetes homepage dashboard with a dual-server architecture: a local HTTP server (PORT, default 8080) and a Tailscale tsnet HTTPS server (TSNET_ADDR, default :443) share the same handler and metrics.
