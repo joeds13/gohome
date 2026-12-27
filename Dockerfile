@@ -2,27 +2,33 @@
 # Always run on the native host architecture to avoid QEMU emulation
 FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS builder
 
-# Build arguments
-ARG VERSION=dev
-ARG BUILD_TIME=unknown
-
 # Injected by buildx for cross-compilation
 ARG TARGETOS
 ARG TARGETARCH
+ENV CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH}
 
 WORKDIR /app
 
 # Install ca-certificates (needed for HTTPS in final image)
 RUN apk add --no-cache ca-certificates
 
-# Copy source code
+# Compile the big dependencies in layers of their own, which are only rebuilt when
+# go.mod, go.sum or Go changes. Anything missing from this list still builds, just
+# without the cache.
+COPY go.mod go.sum ./
+RUN go mod download
+RUN go build \
+    github.com/prometheus/client_golang/prometheus/promhttp \
+    k8s.io/client-go/kubernetes \
+    k8s.io/client-go/tools/clientcmd \
+    tailscale.com/tsnet
+
 COPY . .
 
-# Cross-compile natively — no QEMU involved
-# Cache mounts persist the Go build cache and module cache across runs
-RUN --mount=type=cache,target=/root/.cache/go-build,id=go-build-${TARGETARCH} \
-    --mount=type=cache,target=/go/pkg/mod \
-    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
+# Declared last, since a new version invalidates the layers after it
+ARG VERSION=dev
+ARG BUILD_TIME=unknown
+RUN go build \
     -ldflags="-s -w -X main.Version=${VERSION} -X main.BuildTime=${BUILD_TIME}" \
     -o main ./cmd/main.go
 
