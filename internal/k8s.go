@@ -173,10 +173,16 @@ func isTailscaleIngress(ingress *networkingv1.Ingress) bool {
 	return false
 }
 
+// displayName turns a hyphenated resource name into words ("open webui" → "open webui"),
+// which also lets long names wrap on narrow cards.
+func displayName(name string) string {
+	return strings.ReplaceAll(name, "-", " ")
+}
+
 // extractIngressInfo converts a Kubernetes ingress to our simplified structure
 func (k *K8sClient) extractIngressInfo(ingress *networkingv1.Ingress) IngressInfo {
 	name := ingress.Name
-	name = strings.TrimSuffix(name, "-ingress")
+	name = displayName(strings.TrimSuffix(name, "-ingress"))
 
 	// Allow the display name to be overridden via annotation
 	if annotationName := ingress.Annotations[NameAnnotation]; annotationName != "" {
@@ -248,7 +254,7 @@ func (k *K8sClient) getDemoIngresses() (apps, projects, services []IngressInfo) 
 			IsApp: true,
 		},
 		{
-			Name:  "home-assistant",
+			Name:  "home assistant",
 			Host:  "hass.example.com",
 			Path:  "/",
 			URL:   "https://hass.example.com/",
@@ -257,7 +263,7 @@ func (k *K8sClient) getDemoIngresses() (apps, projects, services []IngressInfo) 
 	}
 	projects = []IngressInfo{
 		{
-			Name:      "my-project",
+			Name:      "my project",
 			Host:      "my-project.example-tailnet.ts.net",
 			Path:      "/",
 			URL:       "https://my-project.example-tailnet.ts.net/",
@@ -292,7 +298,7 @@ func (k *K8sClient) getDemoIngresses() (apps, projects, services []IngressInfo) 
 			Tailscale: true,
 		},
 		{
-			Name:            "open-webui-funnel",
+			Name:            "open webui funnel",
 			Host:            "ai.snowy-galaxy.ts.net",
 			Path:            "/",
 			URL:             "https://ai.snowy-galaxy.ts.net/",

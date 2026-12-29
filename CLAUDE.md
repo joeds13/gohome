@@ -38,7 +38,8 @@ Browser/Tailscale → tsnet (:443) or local (:8080)
 ### Key files
 
 - `cmd/main.go` — entry point; reads env vars, starts both servers, initialises tsnet
-- `internal/server.go` — HTTP handler, routing, Tailscale identity resolution, template rendering
+- `internal/server.go` — HTTP handler, routing, cluster status, template rendering
+- `internal/viewer.go` — who is viewing, from Tailscale (shown in the footer)
 - `internal/k8s.go` — Kubernetes client; ingress discovery and classification
 - `internal/config.go` — ConfigMap-based bookmark parsing
 - `templates/index.html` — single Go template; apps/projects/services/bookmarks sections
@@ -59,7 +60,7 @@ Falls back to in-cluster config, then kubeconfig, then **demo mode** (hardcoded 
 
 The tsnet server creates a persistent Tailscale node. `TS_STATE_DIR` must be a persistent volume in Kubernetes — without it each restart generates a new node with a numeric suffix. The k8s manifests mount a PVC at this path.
 
-Viewer identity is resolved two ways: via the `Tailscale-User-Login` header (when behind Tailscale Serve/proxy) or via `LocalClient.WhoIs(remoteAddr)` when connecting directly through tsnet.
+Viewer identity is resolved two ways: via the `Tailscale-User-*` headers (when behind Tailscale Serve/proxy) or via `LocalClient.WhoIs(remoteAddr)` when connecting directly through tsnet.
 
 ### Versioning
 

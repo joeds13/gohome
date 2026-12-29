@@ -103,7 +103,7 @@ func TestGetVisibleIngresses(t *testing.T) {
 	}
 	assertNames(t, "apps", apps, "rss")
 	assertNames(t, "projects", projects, "both", "rush")
-	assertNames(t, "services", services, "apple", "not-an-app", "zebra")
+	assertNames(t, "services", services, "apple", "not an app", "zebra")
 }
 
 func TestGetVisibleIngressesReportsAPIErrors(t *testing.T) {
@@ -140,6 +140,10 @@ func TestExtractIngressInfo(t *testing.T) {
 			IngressInfo{Name: "plain", Host: "plain.example.com", URL: "http://plain.example.com"}},
 		{"name override", testIngress("rtct", map[string]string{NameAnnotation: "trains"}),
 			IngressInfo{Name: "trains", Host: "rtct.example.com", URL: "http://rtct.example.com"}},
+		{"hyphens become spaces", testIngress("open-webui-ingress", nil),
+			IngressInfo{Name: "open webui", Host: "open-webui-ingress.example.com", URL: "http://open-webui-ingress.example.com"}},
+		{"name override keeps hyphens", testIngress("web", map[string]string{NameAnnotation: "my-app"}),
+			IngressInfo{Name: "my-app", Host: "web.example.com", URL: "http://web.example.com"}},
 		{"tailscale", testTailscaleIngress("rush", "rush.ts.net", nil),
 			IngressInfo{Name: "rush", Host: "rush.ts.net", URL: "https://rush.ts.net", Tailscale: true}},
 		{"tailscale funnel", testTailscaleIngress("blitz", "blitz.ts.net", map[string]string{"tailscale.com/funnel": "true"}),
