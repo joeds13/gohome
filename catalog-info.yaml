@@ -10,6 +10,7 @@ metadata:
     backstage.io/techdocs-ref: dir:.
     argocd/app-name: gohome
     github.com/project-slug: joeds13/gohome
+    grafana/dashboard-selector: gohome
 spec:
   type: website
   lifecycle: production
