@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: gohome
+  title: GoHome
+  description: Homepage for a Kubernetes cluster that lists its ingresses and bookmarks
+  annotations:
+    backstage.io/kubernetes-namespace: gohome
+    backstage.io/kubernetes-label-selector: app=gohome
+    backstage.io/techdocs-ref: dir:.
+    argocd/app-name: gohome
+    github.com/project-slug: joeds13/gohome
+spec:
+  type: website
+  lifecycle: production
+  owner: homelab-admins
+  system: homelab
