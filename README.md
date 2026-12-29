@@ -12,6 +12,7 @@ A modern, clean personal homepage for your home cluster that displays Kubernetes
 - 🎨 **Modern Design**: Clean, techy aesthetic with monospaced fonts
 - ⚡ **Lightweight**: Minimal resource usage, perfect for home clusters
 - 🔒 **Secure**: Runs with minimal RBAC permissions and security contexts
+- 🔳 **Two Views**: A condensed, names-only grid by default, or full cards with URLs; switch at the top right, remembered per browser
 - 📱 **Responsive**: Works great on desktop and mobile devices
 
 ## Screenshots
@@ -214,7 +215,7 @@ spec:
 
 #### Overriding the display name
 
-By default GoHome uses the ingress `name` (stripping a trailing `-ingress` suffix). Override it with:
+By default GoHome uses the ingress `name` (stripping a trailing `-ingress` suffix and replacing hyphens with spaces). Override it with:
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -222,7 +223,7 @@ kind: Ingress
 metadata:
   name: my-app-ingress
   annotations:
-    gohome.stringer.sh/name: "My App"  # Displayed as "My App" instead of "my-app"
+    gohome.stringer.sh/name: "My App"  # Displayed as "My App" instead of "my app"
 spec:
   # ... rest of ingress spec
 ```

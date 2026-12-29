@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 	"tailscale.com/client/local"
 )
 
@@ -64,14 +66,21 @@ func TestHomePage(t *testing.T) {
 	)
 	s := newTestServer(t, &K8sClient{clientset: clientset}, NewBookmarkManager(clientset, "default", "gohome-config"))
 
-	body := get(t, s, "/", map[string]string{"Tailscale-User-Login": "alice@example.com"})
+	body := get(t, s, "/", map[string]string{
+		"Tailscale-User-Login": "alice@example.com",
+		"Tailscale-User-Name":  "Alice Example",
+		"X-Forwarded-For":      "100.64.0.9",
+	})
 	assertOrder(t, body,
+		`data-view="condensed"`,
 		"<title>My Cluster</title>",
+		"status--online", "cluster online",
+		`data-set-view="condensed"`, `data-set-view="normal"`,
 		"Apps\n", "http://rss.example.com",
 		"Projects\n", "https://rush.ts.net", "project-card--tailscale",
 		"Services\n", "http://grafana.example.com",
 		"Bookmarks\n", "https://news.example.com",
-		"cluster online: alice@example.com", "</html>",
+		"Alice Example", "alice@example.com", "100.64.0.9", "</html>",
 	)
 	if strings.Contains(body, "secret.example.com") {
 		t.Error("hidden ingress is on the page")
@@ -93,12 +102,28 @@ func TestHomePage(t *testing.T) {
 func TestDemoMode(t *testing.T) {
 	s := newTestServer(t, nil, NewBookmarkManager(nil, "default", "gohome-config"))
 
-	assertOrder(t, get(t, s, "/", nil), "Apps\n", "Projects\n", "Services\n", "showing demo data")
+	assertOrder(t, get(t, s, "/", nil), "status--demo", "showing demo data", "Apps\n", "Projects\n", "Services\n")
 	if got := get(t, s, "/health", nil); got != "OK" {
 		t.Errorf("/health = %q", got)
 	}
 	if got := get(t, s, "/version", nil); got != "2026.1" {
 		t.Errorf("/version = %q", got)
+	}
+}
+
+func TestClusterErrorStatus(t *testing.T) {
+	api := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(api.Close)
+	clientset, err := kubernetes.NewForConfig(&rest.Config{Host: api.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newTestServer(t, &K8sClient{clientset: clientset}, NewBookmarkManager(clientset, "default", "gohome-config"))
+
+	body := get(t, s, "/", nil)
+	assertOrder(t, body, "status--error", "load ingresses from the cluster")
+	if strings.Contains(body, "cluster online") || strings.Contains(body, `class="footer-content viewer"`) {
+		t.Error("page claims the cluster is online or shows a viewer")
 	}
 }
 
@@ -111,34 +136,45 @@ func TestResolveViewer(t *testing.T) {
 	tailscaled := &local.Client{OmitAuth: true, Transport: roundTripper(func(r *http.Request) (*http.Response, error) {
 		w := httptest.NewRecorder()
 		if r.URL.Path == "/localapi/v0/whois" && r.URL.Query().Get("addr") == "100.64.0.1:1234" {
-			_, _ = w.WriteString(`{"UserProfile":{"LoginName":"bob@example.com"}}`)
+			_, _ = w.WriteString(`{"Node":{"ComputedName":"bobs-mac","Hostinfo":{"OS":"macOS"}},"UserProfile":{"LoginName":"bob@example.com","DisplayName":"Bob","ProfilePicURL":"https://example.com/bob.png"}}`)
 		} else {
 			w.WriteHeader(http.StatusNotFound)
 		}
 		return w.Result(), nil
 	})}
 
+	headers := map[string]string{
+		"Tailscale-User-Login":       "alice@example.com",
+		"Tailscale-User-Name":        "=?utf-8?q?Al=C3=ADce?=",
+		"Tailscale-User-Profile-Pic": "https://example.com/alice.png",
+		"X-Forwarded-For":            "100.64.0.9",
+	}
+	alice := Viewer{Login: "alice@example.com", Name: "Alíce", PictureURL: "https://example.com/alice.png", Address: "100.64.0.9"}
+	bob := Viewer{Login: "bob@example.com", Name: "Bob", PictureURL: "https://example.com/bob.png", Device: "bobs-mac", OS: "macOS", Address: "100.64.0.1"}
+
 	tests := []struct {
-		name, header, addr string
-		client             *local.Client
-		want               string
+		name    string
+		headers map[string]string
+		addr    string
+		client  *local.Client
+		want    Viewer
 	}{
-		{"header from Tailscale Serve", "alice@example.com", "100.64.0.1:1234", tailscaled, "alice@example.com"},
-		{"known peer over tsnet", "", "100.64.0.1:1234", tailscaled, "bob@example.com"},
-		{"unknown peer", "", "192.0.2.1:1234", tailscaled, ""},
-		{"no tailscale", "", "192.0.2.1:1234", nil, ""},
+		{"headers from Tailscale Serve", headers, "100.64.0.1:1234", tailscaled, alice},
+		{"known peer over tsnet", nil, "100.64.0.1:1234", tailscaled, bob},
+		{"unknown peer", nil, "192.0.2.1:1234", tailscaled, Viewer{}},
+		{"no tailscale", nil, "192.0.2.1:1234", nil, Viewer{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			r.RemoteAddr = tt.addr
-			if tt.header != "" {
-				r.Header.Set("Tailscale-User-Login", tt.header)
+			for name, value := range tt.headers {
+				r.Header.Set(name, value)
 			}
 			s := &Server{}
 			s.SetTailscaleClient(tt.client)
 			if got := s.resolveViewer(t.Context(), r); got != tt.want {
-				t.Errorf("got %q, want %q", got, tt.want)
+				t.Errorf("got  %+v\nwant %+v", got, tt.want)
 			}
 		})
 	}

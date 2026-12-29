@@ -1,9 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-view="condensed">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Config.Title}}</title>
+    <script>
+        // Apply the saved view before first paint; condensed is the default
+        try {
+            if (localStorage.getItem('gohome-view') === 'normal') {
+                document.documentElement.dataset.view = 'normal';
+            }
+        } catch (e) { /* storage unavailable */ }
+    </script>
     <link rel="stylesheet" href="/static/style.css">
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
@@ -14,7 +22,25 @@
 <body>
     <div class="container">
         <header class="header">
-            <h1 class="title">{{.Config.Title}}</h1>
+            <div class="title-group">
+                <h1 class="title">{{.Config.Title}}</h1>
+                <button type="button" class="status status--{{.Status.Level}}" aria-label="Cluster status" aria-describedby="status-text">
+                    <span class="status-dot"></span>
+                </button>
+                <span class="status-text" id="status-text" role="tooltip">{{.Status.Text}}</span>
+            </div>
+            <div class="view-toggle" role="group" aria-label="View">
+                <button type="button" class="view-button" data-set-view="condensed" aria-label="Condensed view" title="Condensed view">
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                        <path d="M1 1h4v4H1zM6 1h4v4H6zM11 1h4v4h-4zM1 6h4v4H1zM6 6h4v4H6zM11 6h4v4h-4zM1 11h4v4H1zM6 11h4v4H6zM11 11h4v4h-4z"/>
+                    </svg>
+                </button>
+                <button type="button" class="view-button" data-set-view="normal" aria-label="Normal view" title="Normal view">
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                        <path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/>
+                    </svg>
+                </button>
+            </div>
         </header>
 
         {{if .Error}}
@@ -182,19 +208,18 @@
             {{end}}
         </main>
 
-        {{if .DemoMode}}
-        <div class="demo-indicator">
-            <span class="demo-icon">🚧</span>
-            <span class="demo-text">kubernetes not connected - showing demo data</span>
-        </div>
-        {{else}}
-        <div class="status-indicator">
-            <span class="status-dot"></span>
-            <span class="status-text">cluster online{{if .TailscaleUser}}: {{.TailscaleUser}}{{end}}</span>
-        </div>
-        {{end}}
-
         <footer class="footer">
+            {{with .Viewer}}{{if .Login}}
+            <div class="footer-content viewer">
+                <span class="viewer-user">
+                    {{if .PictureURL}}<img class="viewer-picture" src="{{.PictureURL}}" alt="" width="20" height="20" referrerpolicy="no-referrer" onerror="this.remove()">{{end}}
+                    {{if .Name}}<span>{{.Name}}</span>{{end}}
+                </span>
+                <span>{{.Login}}</span>
+                {{if .Device}}<span>{{.Device}}{{if .OS}} ({{.OS}}){{end}}</span>{{end}}
+                {{if .Address}}<span>{{.Address}}</span>{{end}}
+            </div>
+            {{end}}{{end}}
             <div class="footer-content">
                 <span class="footer-text">powered by kubernetes</span>
                 <span class="footer-separator">•</span>
@@ -216,6 +241,52 @@
 
         updateTimestamp();
         setInterval(updateTimestamp, 1000);
+
+        // Switch between the condensed and normal views, remembered per browser
+        const viewButtons = document.querySelectorAll('[data-set-view]');
+        function setView(view) {
+            document.documentElement.dataset.view = view;
+            viewButtons.forEach(button => {
+                button.setAttribute('aria-pressed', button.dataset.setView === view);
+            });
+        }
+        viewButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                setView(button.dataset.setView);
+                try {
+                    localStorage.setItem('gohome-view', button.dataset.setView);
+                } catch (e) { /* storage unavailable */ }
+            });
+        });
+        setView(document.documentElement.dataset.view);
+
+        // Show the status text on hover, or on tap until the next touch elsewhere or scroll.
+        // Outside taps use pointerdown because iOS sends no click for non-interactive elements.
+        const statusButton = document.querySelector('.status');
+        const showStatus = open => statusButton.classList.toggle('status--open', open);
+        let pointerType = '';
+        statusButton.addEventListener('pointerenter', event => {
+            if (event.pointerType === 'mouse') showStatus(true);
+        });
+        statusButton.addEventListener('pointerleave', event => {
+            if (event.pointerType === 'mouse') showStatus(false);
+        });
+        statusButton.addEventListener('click', () => {
+            if (pointerType === 'touch' || pointerType === 'pen') {
+                showStatus(!statusButton.classList.contains('status--open'));
+            }
+        });
+        document.addEventListener('pointerdown', event => {
+            pointerType = event.pointerType;
+            if (!statusButton.contains(event.target)) showStatus(false);
+        });
+        window.addEventListener('scroll', () => showStatus(false), { passive: true });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                showStatus(false);
+                statusButton.blur();
+            }
+        });
 
         // Add loading animation for links
         document.querySelectorAll('a[target="_blank"]').forEach(link => {

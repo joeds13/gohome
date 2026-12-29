@@ -38,13 +38,19 @@ type Server struct {
 
 // PageData represents the data passed to templates
 type PageData struct {
-	Config        *Config
-	Apps          []IngressInfo
-	Projects      []IngressInfo
-	Services      []IngressInfo
-	Error         string
-	DemoMode      bool
-	TailscaleUser string // email of the viewing tailnet peer, empty for local requests
+	Config   *Config
+	Apps     []IngressInfo
+	Projects []IngressInfo
+	Services []IngressInfo
+	Error    string
+	Status   Status
+	Viewer   Viewer
+}
+
+// Status is the cluster state shown by the indicator next to the title
+type Status struct {
+	Level string // "online", "demo" or "error"; selects the colour
+	Text  string
 }
 
 // NewServer creates a new HTTP server
@@ -189,18 +195,23 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Resolve the Tailscale identity of the requesting peer, if available.
-	tailscaleUser := s.resolveViewer(ctx, r)
+	viewer := s.resolveViewer(ctx, r)
 
 	// Record unique visitors by email. Only set the gauge label the first time
 	// we see each address so the series persists across scrapes rather than
 	// fluctuating on every request.
-	if tailscaleUser != "" {
+	if viewer.Login != "" {
 		s.seenVisitorsMu.Lock()
-		if _, seen := s.seenVisitors[tailscaleUser]; !seen {
-			s.seenVisitors[tailscaleUser] = struct{}{}
-			s.uniqueVisitors.With(prometheus.Labels{"email": tailscaleUser}).Set(1)
+		if _, seen := s.seenVisitors[viewer.Login]; !seen {
+			s.seenVisitors[viewer.Login] = struct{}{}
+			s.uniqueVisitors.With(prometheus.Labels{"email": viewer.Login}).Set(1)
 		}
 		s.seenVisitorsMu.Unlock()
+	}
+
+	status := Status{Level: "online", Text: "cluster online"}
+	if s.k8sClient == nil {
+		status = Status{Level: "demo", Text: "kubernetes not connected - showing demo data"}
 	}
 
 	// Load ingresses
@@ -211,6 +222,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		apps = []IngressInfo{}
 		projects = []IngressInfo{}
 		services = []IngressInfo{}
+		status = Status{Level: "error", Text: "couldn't load ingresses from the cluster"}
 	}
 
 	// Update the displayed gauges.
@@ -220,12 +232,12 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 
 	// Prepare page data
 	data := PageData{
-		Config:        config,
-		Apps:          apps,
-		Projects:      projects,
-		Services:      services,
-		DemoMode:      s.k8sClient == nil,
-		TailscaleUser: tailscaleUser,
+		Config:   config,
+		Apps:     apps,
+		Projects: projects,
+		Services: services,
+		Status:   status,
+		Viewer:   viewer,
 	}
 
 	// Render template
@@ -235,39 +247,6 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
-}
-
-// resolveViewer returns the Tailscale login name (e.g. "alice@example.com") of
-// the user viewing the page, or an empty string if it cannot be determined.
-//
-// Two paths are supported simultaneously:
-//  1. Tailscale Serve / k8s ingress: Tailscale terminates TLS and proxies to
-//     the local HTTP port, injecting a "Tailscale-User-Login" header. This is
-//     checked first because it is always present on that path and requires no
-//     extra round-trip.
-//  2. tsnet listener: the app holds its own Tailscale node and the request
-//     arrives over a raw net.Listener. No headers are injected, so we fall
-//     back to a WhoIs lookup using the request's remote address.
-//
-// Header spoofing on path 1 is not a concern because Tailscale Serve strips
-// any client-supplied Tailscale-* headers before re-adding them itself, and
-// the server should only be reachable via localhost in that setup.
-func (s *Server) resolveViewer(ctx context.Context, r *http.Request) string {
-	// Path 1: Tailscale Serve injects this header.
-	if login := r.Header.Get("Tailscale-User-Login"); login != "" {
-		return login
-	}
-
-	// Path 2: tsnet — resolve by remote address via the local API.
-	if s.tsLocalClient != nil {
-		if who, err := s.tsLocalClient.WhoIs(ctx, r.RemoteAddr); err == nil {
-			if who.UserProfile != nil {
-				return who.UserProfile.LoginName
-			}
-		}
-	}
-
-	return ""
 }
 
 // handleHealth handles health checks
