@@ -2,6 +2,8 @@ package internal
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"html/template"
 	"log"
 	"net"
@@ -22,6 +24,7 @@ type Server struct {
 	bookmarkManager      *BookmarkManager
 	templates            *template.Template
 	port                 string
+	stylesheetVersion    string // content hash, so browsers never pair a new page with old styles
 	mux                  *http.ServeMux
 	handler              http.Handler // instrumented handler, built once, shared by all listeners
 	tsLocalClient        *local.Client
@@ -45,6 +48,8 @@ type PageData struct {
 	Error    string
 	Status   Status
 	Viewer   Viewer
+
+	StylesheetVersion string
 }
 
 // Status is the cluster state shown by the indicator next to the title
@@ -60,6 +65,12 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 	if err != nil {
 		return nil, err
 	}
+
+	stylesheet, err := os.ReadFile("static/style.css")
+	if err != nil {
+		return nil, err
+	}
+	stylesheetHash := sha256.Sum256(stylesheet)
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -116,6 +127,7 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 		bookmarkManager:      bookmarkManager,
 		templates:            templates,
 		port:                 port,
+		stylesheetVersion:    hex.EncodeToString(stylesheetHash[:6]),
 		mux:                  mux,
 		appsDisplayed:        appsDisplayed,
 		projectsDisplayed:    projectsDisplayed,
@@ -238,6 +250,8 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 		Services: services,
 		Status:   status,
 		Viewer:   viewer,
+
+		StylesheetVersion: s.stylesheetVersion,
 	}
 
 	// Render template

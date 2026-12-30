@@ -1,8 +1,11 @@
 package internal
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -124,6 +127,20 @@ func TestClusterErrorStatus(t *testing.T) {
 	assertOrder(t, body, "status--error", "load ingresses from the cluster")
 	if strings.Contains(body, "cluster online") || strings.Contains(body, `class="footer-content viewer"`) {
 		t.Error("page claims the cluster is online or shows a viewer")
+	}
+}
+
+func TestStylesheetLinkFollowsItsContent(t *testing.T) {
+	s := newTestServer(t, nil, NewBookmarkManager(nil, "default", "gohome-config"))
+	css, err := os.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	link := fmt.Sprintf("/static/style.css?v=%.6x", sha256.Sum256(css))
+	assertOrder(t, get(t, s, "/", nil), `href="`+link+`"`)
+	if got := get(t, s, link, nil); got != string(css) {
+		t.Error("the linked stylesheet is not style.css")
 	}
 }
 
