@@ -147,6 +147,8 @@ kubectl edit configmap gohome-config -n gohome
 - `PORT`: Server port (default: 8080)
 - `NAMESPACE`: Kubernetes namespace to watch (default: default)
 - `CONFIG_MAP_NAME`: ConfigMap name for bookmarks (default: gohome-config)
+- `TS_AUTHKEY`: Tailscale auth key, or an OAuth client secret (does not expire, but needs `TS_ADVERTISE_TAGS`)
+- `TS_ADVERTISE_TAGS`: Comma-separated Tailscale tags to join with, e.g. `tag:gohome`
 
 ### Ingress Annotations
 
