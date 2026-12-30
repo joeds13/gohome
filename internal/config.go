@@ -178,3 +178,15 @@ func RedactAuthKey(key string) string {
 	}
 	return key[:prefixLen] + "..." + key[len(key)-suffixLen:]
 }
+
+// ParseTags splits a comma-separated list of Tailscale tags, ignoring spaces and
+// empty entries.
+func ParseTags(list string) []string {
+	var tags []string
+	for tag := range strings.SplitSeq(list, ",") {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			tags = append(tags, tag)
+		}
+	}
+	return tags
+}

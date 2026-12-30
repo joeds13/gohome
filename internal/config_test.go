@@ -61,3 +61,16 @@ func TestRedactAuthKey(t *testing.T) {
 		}
 	}
 }
+
+func TestParseTags(t *testing.T) {
+	for list, want := range map[string][]string{
+		"":                       nil,
+		" , ":                    nil,
+		"tag:gohome":             {"tag:gohome"},
+		"tag:gohome, tag:other,": {"tag:gohome", "tag:other"},
+	} {
+		if got := ParseTags(list); !slices.Equal(got, want) {
+			t.Errorf("ParseTags(%q) = %q, want %q", list, got, want)
+		}
+	}
+}

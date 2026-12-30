@@ -108,9 +108,12 @@ func main() {
 	// (private key + node ID) across restarts. Without this, every restart
 	// looks like a brand-new node to Tailscale and it appends a numeric
 	// suffix (e.g. "gohome-1") to avoid collisions with the previous ghost.
+	// Tags apply when the node joins the tailnet. They are required if TS_AUTHKEY is an
+	// OAuth client secret, and tsnet checks that on every start.
 	tsnetServer := &tsnet.Server{
-		Hostname: tsnetHostname,
-		Dir:      tsnetStateDir,
+		Hostname:      tsnetHostname,
+		Dir:           tsnetStateDir,
+		AdvertiseTags: internal.ParseTags(os.Getenv("TS_ADVERTISE_TAGS")),
 	}
 	defer func() { _ = tsnetServer.Close() }()
 

@@ -79,7 +79,8 @@ Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version t
 | `TSNET_HOSTNAME` | `gohome` | Tailscale node name |
 | `TSNET_ADDR` | `:443` | tsnet listener address |
 | `TS_STATE_DIR` | — | Persistent tsnet state directory |
-| `TS_AUTHKEY` | — | Tailscale auth key for headless operation |
+| `TS_AUTHKEY` | — | Tailscale auth key, or OAuth client secret (then `TS_ADVERTISE_TAGS` is required), for headless operation |
+| `TS_ADVERTISE_TAGS` | — | Comma-separated Tailscale tags to join with, e.g. `tag:gohome` |
 | `PAGE_TITLE` | — | Override page title (highest priority) |
 
 <!-- homelab:start. Copied from docs/app-repo-pointer.md in joeds13/turingpi_talos_cluster: edit it there -->
