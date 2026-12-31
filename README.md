@@ -356,12 +356,13 @@ CI runs this and builds the image on every push to `main` and every pull request
 
 GoHome requires minimal permissions:
 - `get`, `list`, `watch` on `networking.k8s.io/ingresses`
-- `get`, `list`, `watch` on `configmaps`
+- `get` on its own ConfigMap, `gohome-config`. If you change `CONFIG_MAP_NAME`, change the Role in `k8s/rbac.yaml` too
 
 ### Security Features
 
 - Runs as non-root user (UID 1001)
-- Read-only root filesystem where possible
+- Read-only root filesystem
+- `RuntimeDefault` seccomp profile
 - Drops all Linux capabilities
 - Security contexts applied at pod and container level
 - Minimal resource requests and limits

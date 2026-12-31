@@ -36,6 +36,8 @@ spec:
           volumeMounts:
             - name: tsnet-state
               mountPath: /var/lib/tsnet
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 50m
@@ -65,10 +67,14 @@ spec:
             capabilities:
               drop:
                 - ALL
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
       securityContext:
         fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
       volumes:
         - name: tsnet-state
           persistentVolumeClaim:
             claimName: gohome-tsnet-state
+        - name: tmp
+          emptyDir: {}

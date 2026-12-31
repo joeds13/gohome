@@ -18,9 +18,6 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
     verbs: ["get", "list", "watch"]
-  - apiGroups: [""]
-    resources: ["configmaps"]
-    verbs: ["get", "list", "watch"]
 
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -36,4 +33,36 @@ subjects:
 roleRef:
   kind: ClusterRole
   name: gohome-reader
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Only its own settings, not the ConfigMaps of the whole cluster
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: gohome-config-reader
+  namespace: default
+  labels:
+    app: gohome
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["gohome-config"]
+    verbs: ["get"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gohome-config-reader-binding
+  namespace: default
+  labels:
+    app: gohome
+subjects:
+  - kind: ServiceAccount
+    name: gohome
+    namespace: default
+roleRef:
+  kind: Role
+  name: gohome-config-reader
   apiGroup: rbac.authorization.k8s.io
