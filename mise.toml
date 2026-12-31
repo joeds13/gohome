@@ -3,7 +3,7 @@ fnox = "latest"
 go = "1.27"
 golangci-lint = "2.16.0"
 kustomize = "latest"
-"github:joeds13/annover" = "2026.14"
+"github:joeds13/annover" = "2026.15"
 watchexec = "latest"
 prek = "latest"
 

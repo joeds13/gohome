@@ -64,9 +64,8 @@ jobs:
       packages: write
     steps:
       - name: Update GitOps
-        uses: joeds13/annover@5206998ffe3401e095a583570f7a59840f454186 # 2026.14
+        uses: joeds13/annover@8e7b1cfa5ea4b5a4e9e1e570a6b2cd505ab48b01 # 2026.15
         with:
-          version: "2026.14"
           repository: joeds13/turingpi_talos_cluster
           token: ${{ secrets.GITOPS_TOKEN }}
           image: ${{ env.IMAGE }}

@@ -35,19 +35,12 @@
       "groupName": "kubernetes"
     },
     {
-      "description": "annover is in mise.toml, and twice in the Release workflow",
+      "description": "annover is in mise.toml and in the Release workflow",
       "matchPackageNames": ["joeds13/annover"],
       "groupName": "annover"
     }
   ],
   "customManagers": [
-    {
-      "customType": "regex",
-      "description": "The annover version that its action installs",
-      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
-      "matchStrings": ["uses: (?<depName>joeds13/annover)@.+\\n\\s+with:\\n\\s+version: \"(?<currentValue>[^\"]+)\""],
-      "datasourceTemplate": "github-releases"
-    },
     {
       "customType": "regex",
       "description": "Hook versions in prek.toml, which Renovate can't read by itself",
