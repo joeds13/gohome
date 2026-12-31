@@ -35,9 +35,10 @@
       "groupName": "kubernetes"
     },
     {
-      "description": "annover is in mise.toml and in the Release workflow",
+      "description": "annover moves together everywhere. Its versions are <year>.<number>, so a new year isn't a breaking change",
       "matchPackageNames": ["joeds13/annover"],
-      "groupName": "annover"
+      "groupName": "annover",
+      "automerge": true
     }
   ],
   "customManagers": [
