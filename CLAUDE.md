@@ -80,3 +80,14 @@ Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version t
 | `TS_STATE_DIR` | — | Persistent tsnet state directory |
 | `TS_AUTHKEY` | — | Tailscale auth key for headless operation |
 | `PAGE_TITLE` | — | Override page title (highest priority) |
+
+<!-- homelab:start. Copied from docs/app-repo-pointer.md in joeds13/turingpi_talos_cluster: edit it there -->
+
+## Maintainer's guidance
+
+This repo is public: never add details of anyone's own deployment, or a secret.
+
+If you work for the maintainer, read `docs/app-repo-pointer.md` in `joeds13/turingpi_talos_cluster`
+and follow the block for private repos. Everyone else can ignore this section.
+
+<!-- homelab:end -->
