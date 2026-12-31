@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits"
+  ],
+  "minimumReleaseAge": "7 days",
+  "osvVulnerabilityAlerts": true,
+  "assignees": ["joeds13"],
+  // Renovate does the merging, as GitHub's own auto-merge only waits for checks that
+  // branch protection requires.
+  "platformAutomerge": false,
+  "automergeStrategy": "rebase",
+  "postUpdateOptions": ["gomodTidy"],
+  "packageRules": [
+    {
+      "description": "Merge updates that pass CI, except major ones, which can need changes",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "annover sets this app's own version when it releases",
+      "matchPackageNames": ["ghcr.io/joeds13/gohome"],
+      "enabled": false
+    },
+    {
+      "description": "The Go version is in mise.toml, go.mod and the Dockerfile",
+      "matchPackageNames": ["go", "golang", "golang/go"],
+      "groupName": "go"
+    },
+    {
+      "description": "The Kubernetes modules have to match",
+      "matchPackageNames": ["k8s.io/api", "k8s.io/apimachinery", "k8s.io/client-go"],
+      "groupName": "kubernetes"
+    },
+    {
+      "description": "annover is in mise.toml, and twice in the Release workflow",
+      "matchPackageNames": ["joeds13/annover"],
+      "groupName": "annover"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The annover version that its action installs",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yml$/"],
+      "matchStrings": ["uses: (?<depName>joeds13/annover)@.+\\n\\s+with:\\n\\s+version: \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Hook versions in prek.toml, which Renovate can't read by itself",
+      "managerFilePatterns": ["/^prek\\.toml$/"],
+      "matchStrings": ["repo = \"https://github\\.com/(?<depName>[^\"]+)\"\\nrev = \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-tags"
+    }
+  ]
+}
