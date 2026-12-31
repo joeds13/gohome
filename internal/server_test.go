@@ -102,6 +102,19 @@ func TestHomePage(t *testing.T) {
 	}
 }
 
+func TestMetricsPort(t *testing.T) {
+	const metric = "gohome_http_requests_in_flight"
+	for port, onPage := range map[string]bool{"": true, "9000": false} {
+		t.Run("METRICS_PORT="+port, func(t *testing.T) {
+			t.Setenv("METRICS_PORT", port)
+			server := newTestServer(t, nil, NewBookmarkManager(nil, "default", "gohome-config"))
+			if got := strings.Contains(get(t, server, "/metrics", nil), metric); got != onPage {
+				t.Errorf("metrics served with the page = %t, want %t", got, onPage)
+			}
+		})
+	}
+}
+
 func TestDemoMode(t *testing.T) {
 	s := newTestServer(t, nil, NewBookmarkManager(nil, "default", "gohome-config"))
 

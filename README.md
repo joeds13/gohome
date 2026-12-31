@@ -145,6 +145,7 @@ kubectl edit configmap gohome-config -n gohome
 ### Environment Variables
 
 - `PORT`: Server port (default: 8080)
+- `METRICS_PORT`: Serve `/metrics` on this port instead of alongside the page (default: unset; `k8s/` sets 9000)
 - `NAMESPACE`: Kubernetes namespace to watch (default: default)
 - `CONFIG_MAP_NAME`: ConfigMap name for bookmarks (default: gohome-config)
 
@@ -263,7 +264,7 @@ data:
 
 ## Metrics
 
-GoHome exposes Prometheus metrics at `/metrics`. The following application-specific metrics are available:
+GoHome exposes Prometheus metrics at `/metrics`. They include the email address of each visitor, so `k8s/` serves them on a separate port (`METRICS_PORT`) that the Ingress does not forward. The following application-specific metrics are available:
 
 | Metric | Type | Description |
 |---|---|---|

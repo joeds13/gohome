@@ -24,6 +24,7 @@ type Server struct {
 	bookmarkManager      *BookmarkManager
 	templates            *template.Template
 	port                 string
+	metricsPort          string // empty serves /metrics alongside the page
 	stylesheetVersion    string // content hash, so browsers never pair a new page with old styles
 	mux                  *http.ServeMux
 	handler              http.Handler // instrumented handler, built once, shared by all listeners
@@ -76,6 +77,7 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 	if port == "" {
 		port = "8080"
 	}
+	metricsPort := os.Getenv("METRICS_PORT")
 
 	httpRequestsInFlight := prometheus.NewGauge(prometheus.GaugeOpts{
 		Name: "gohome_http_requests_in_flight",
@@ -127,6 +129,7 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 		bookmarkManager:      bookmarkManager,
 		templates:            templates,
 		port:                 port,
+		metricsPort:          metricsPort,
 		stylesheetVersion:    hex.EncodeToString(stylesheetHash[:6]),
 		mux:                  mux,
 		appsDisplayed:        appsDisplayed,
@@ -141,7 +144,9 @@ func NewServer(k8sClient *K8sClient, bookmarkManager *BookmarkManager, Version s
 
 	s.mux.HandleFunc("/", s.handleHome)
 	s.mux.HandleFunc("/health", s.handleHealth)
-	s.mux.Handle("/metrics", promhttp.Handler())
+	if s.metricsPort == "" {
+		s.mux.Handle("/metrics", promhttp.Handler())
+	}
 	s.mux.HandleFunc("/version", func(w http.ResponseWriter, r *http.Request) {
 		s.handleVersion(w, r, Version)
 	})
@@ -180,6 +185,21 @@ func (s *Server) SetTailscaleClient(lc *local.Client) {
 func (s *Server) Start() error {
 	log.Printf("Server starting on port %s", s.port)
 	return http.ListenAndServe(":"+s.port, s.handler)
+}
+
+// MetricsPort returns the port that StartMetrics serves on, or "" if /metrics is
+// served alongside the page instead.
+func (s *Server) MetricsPort() string {
+	return s.metricsPort
+}
+
+// StartMetrics serves only /metrics, on its own port. The metrics name the people
+// who visit, so this keeps them away from anyone who can only reach the page.
+func (s *Server) StartMetrics() error {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.Handler())
+	log.Printf("Serving metrics on port %s", s.metricsPort)
+	return http.ListenAndServe(":"+s.metricsPort, mux)
 }
 
 // ServeListener serves the HTTP handler over an already-established net.Listener.

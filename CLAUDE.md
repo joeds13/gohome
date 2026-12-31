@@ -73,6 +73,7 @@ Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version t
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | Local HTTP listener |
+| `METRICS_PORT` | — | Serve `/metrics` on this port only; unset serves it with the page. `k8s/` sets 9000, as the metrics name visitors |
 | `NAMESPACE` | `default` | K8s namespace to watch |
 | `CONFIG_MAP_NAME` | `gohome-config` | ConfigMap for bookmarks/title |
 | `TSNET_HOSTNAME` | `gohome` | Tailscale node name |

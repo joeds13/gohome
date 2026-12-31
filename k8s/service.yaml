@@ -10,10 +10,11 @@ spec:
   ports:
     - name: http
       port: 80
-      targetPort: 8080
+      targetPort: http
       protocol: TCP
+    # For Prometheus. The Ingress only forwards http, so this stays in the cluster.
     - name: metrics
-      port: 8080
-      targetPort: 8080
+      port: 9000
+      targetPort: metrics
       protocol: TCP
   type: ClusterIP

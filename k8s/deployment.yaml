@@ -20,11 +20,17 @@ spec:
           image: ghcr.io/joeds13/gohome:latest
           imagePullPolicy: Always
           ports:
-            - containerPort: 8080
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 9000
               protocol: TCP
           env:
             - name: PORT
               value: "8080"
+            - name: METRICS_PORT
+              value: "9000"
             - name: NAMESPACE
               valueFrom:
                 fieldRef:

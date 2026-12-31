@@ -38,6 +38,7 @@ func main() {
 		fmt.Println()
 		fmt.Println("Environment Variables:")
 		fmt.Println("  PORT              Server port (default: 8080)")
+		fmt.Println("  METRICS_PORT      Serve /metrics on this port only (default: with the page)")
 		fmt.Println("  NAMESPACE         Kubernetes namespace (default: default)")
 		fmt.Println("  CONFIG_MAP_NAME   ConfigMap name for bookmarks (default: gohome-config)")
 		fmt.Println()
@@ -132,7 +133,7 @@ func main() {
 
 	log.Printf("Starting GoHome %s (built %s)...", Version, BuildTime)
 
-	errCh := make(chan error, 2)
+	errCh := make(chan error, 3)
 
 	// Serve on the local HTTP port
 	go func() {
@@ -140,6 +141,15 @@ func main() {
 			errCh <- fmt.Errorf("local server error: %w", err)
 		}
 	}()
+
+	// Serve metrics on a port of their own, if one is set
+	if server.MetricsPort() != "" {
+		go func() {
+			if err := server.StartMetrics(); err != nil {
+				errCh <- fmt.Errorf("metrics server error: %w", err)
+			}
+		}()
+	}
 
 	// Serve the same handler over the tailscale (tsnet) listener
 	go func() {
