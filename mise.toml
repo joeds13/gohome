@@ -12,6 +12,8 @@ prek = "latest"
 # `fnox exec` (cached by the fnox daemon, see fnox.toml), so 1Password only prompts when
 # such a task runs, not on every prompt/cd.
 TSNET_HOSTNAME = "gohome-dev"
+# Required when TS_AUTHKEY is an OAuth client secret
+TS_ADVERTISE_TAGS = "tag:gohome"
 PAGE_TITLE = "Go Home - Dev"
 
 [tasks.build]
