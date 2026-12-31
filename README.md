@@ -449,17 +449,20 @@ On an up-to-date `main` with nothing uncommitted:
 mise run bump
 ```
 
+Or run the [Bump workflow](https://github.com/joeds13/gohome/actions/workflows/bump.yml), which does the same on GitHub.
+
 This runs the checks, points `k8s/kustomization.yaml` at the new version, then commits, tags, pushes and creates a GitHub release. The tag makes CI publish `ghcr.io/joeds13/gohome` with that version, then update the cluster repo, which deploys it. That last step needs a `GITOPS_TOKEN` secret, in the `release` environment, that can write to `turingpi_talos_cluster`. `/version` shows what is running.
 
-### Protecting the deploy token
+### Protecting releases
 
 This repo is public, so it has GitHub settings that its private siblings (blitz, rush and so on) do not need:
 
 - **`release` environment**: holds `GITOPS_TOKEN`, and only jobs running from a `20*.*` tag can use it. Do not also add it as a repository secret, which a workflow on any branch could read.
-- **Version tags ruleset**: only repository admins can create, move or delete `20*` tags.
+- **Version tags ruleset**: only repository admins and deploy keys can create, move or delete `20*` tags.
+- **`bump` environment**: holds `BUMP_DEPLOY_KEY`, the private half of the only deploy key that can write to this repo, and only jobs running from `main` can use it. The Bump workflow pushes with it.
 - **Fork pull requests**: every outside contributor needs approval before CI runs.
 
-Never use the token in a workflow triggered by `pull_request_target`, `workflow_run` or `issue_comment`. It should be a fine-grained token with Contents read and write on `turingpi_talos_cluster` only.
+Never use the token or the key in a workflow triggered by `pull_request_target`, `workflow_run` or `issue_comment`. The token should be a fine-grained one with Contents read and write on `turingpi_talos_cluster` only.
 
 ## License
 

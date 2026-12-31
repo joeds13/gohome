@@ -64,9 +64,9 @@ Viewer identity is resolved two ways: via the `Tailscale-User-*` headers (when b
 
 ### Versioning
 
-CalVer (`YYYY.N`). `mise run bump` runs the checks, then `annover bump`, which creates the tag and GitHub release. The tag push triggers `.github/workflows/release.yml`, which runs `mise run check`, builds the arm64 Docker image, then uses annover deploy to update the GitOps repo (`joeds13/turingpi_talos_cluster`, `gohome/kustomization.yaml`). Version is injected at build time via `-ldflags "-X main.Version=..."`.
+CalVer (`YYYY.N`). `mise run bump` runs the checks, then `annover bump`, which creates the tag and GitHub release. The manually started `bump.yml` runs it on GitHub, pushing with a deploy key because the workflow token can't create version tags. The tag push triggers `.github/workflows/release.yml`, which runs `mise run check`, builds the arm64 Docker image, then uses annover deploy to update the GitOps repo (`joeds13/turingpi_talos_cluster`, `gohome/kustomization.yaml`). Version is injected at build time via `-ldflags "-X main.Version=..."`.
 
-Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version tags only), not in repository secrets. The private sibling repos do not do this, so keep `environment: release` when copying their workflows. See "Protecting the deploy token" in the README.
+Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version tags only), not in repository secrets. The private sibling repos do not do this, so keep `environment: release` when copying their workflows. See "Protecting releases" in the README.
 
 ## Environment variables
 
