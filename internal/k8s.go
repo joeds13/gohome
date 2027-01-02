@@ -299,9 +299,9 @@ func (k *K8sClient) getDemoIngresses() (apps, projects, services []IngressInfo) 
 		},
 		{
 			Name:            "open webui funnel",
-			Host:            "ai.snowy-galaxy.ts.net",
+			Host:            "ai.example-tailnet.ts.net",
 			Path:            "/",
-			URL:             "https://ai.snowy-galaxy.ts.net/",
+			URL:             "https://ai.example-tailnet.ts.net/",
 			Tailscale:       true,
 			TailscaleFunnel: true,
 		},
