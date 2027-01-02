@@ -41,6 +41,7 @@ func main() {
 		fmt.Println("  METRICS_PORT      Serve /metrics on this port only (default: with the page)")
 		fmt.Println("  NAMESPACE         Kubernetes namespace (default: default)")
 		fmt.Println("  CONFIG_MAP_NAME   ConfigMap name for bookmarks (default: gohome-config)")
+		fmt.Println("  TSNET_ENABLED     Set to false to serve only the local port (default: true)")
 		fmt.Println()
 		fmt.Println("For more information, visit: https://github.com/joeds13/gohome")
 		os.Exit(0)
@@ -98,6 +99,12 @@ func main() {
 		log.Fatalf("Failed to create server: %v", err)
 	}
 
+	if os.Getenv("TSNET_ENABLED") == "false" {
+		log.Printf("Starting GoHome %s (built %s) without Tailscale...", Version, BuildTime)
+		serveLocally(server)
+		return
+	}
+
 	// Log the auth key in redacted form so it's visible in logs without
 	// exposing the full secret. tsnet reads TS_AUTHKEY automatically when
 	// AuthKey is not set on the struct.
@@ -136,33 +143,28 @@ func main() {
 
 	log.Printf("Starting GoHome %s (built %s)...", Version, BuildTime)
 
-	errCh := make(chan error, 3)
-
-	// Serve on the local HTTP port
-	go func() {
-		if err := server.Start(); err != nil {
-			errCh <- fmt.Errorf("local server error: %w", err)
-		}
-	}()
-
-	// Serve metrics on a port of their own, if one is set
-	if server.MetricsPort() != "" {
-		go func() {
-			if err := server.StartMetrics(); err != nil {
-				errCh <- fmt.Errorf("metrics server error: %w", err)
-			}
-		}()
-	}
-
 	// Serve the same handler over the tailscale (tsnet) listener
 	go func() {
 		log.Printf("Serving over tailscale as %q on https://...ts.net%s", tsnetHostname, tsnetAddr)
 		if err := server.ServeListener(tsListener); err != nil {
-			errCh <- fmt.Errorf("tsnet server error: %w", err)
+			log.Fatalf("Fatal tsnet server error: %v", err)
 		}
 	}()
 
-	if err := <-errCh; err != nil {
-		log.Fatalf("Fatal server error: %v", err)
+	serveLocally(server)
+}
+
+// serveLocally serves the page on the local port, and the metrics on a port of their own if
+// one is set. It only returns by exiting, when either of them fails.
+func serveLocally(server *internal.Server) {
+	if server.MetricsPort() != "" {
+		go func() {
+			if err := server.StartMetrics(); err != nil {
+				log.Fatalf("Fatal metrics server error: %v", err)
+			}
+		}()
+	}
+	if err := server.Start(); err != nil {
+		log.Fatalf("Fatal local server error: %v", err)
 	}
 }

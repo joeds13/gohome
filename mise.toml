@@ -26,7 +26,13 @@ CGO_ENABLED=0 GOOS=${GOOS:-linux} GOARCH=${GOARCH:-amd64} go build \
 """
 
 [tasks.dev]
-description = "Run the application locally with reloading watcher"
+description = "Run with made-up ingresses on http://localhost:8080, restarting as files change"
+# KUBECONFIG names a file that isn't there, as an empty value means ~/.kube/config
+env = { KUBECONFIG = "none", TSNET_ENABLED = "false" }
+run = "watchexec -e go,html,css,tmpl,js -r -- go run cmd/main.go"
+
+[tasks."dev:live"]
+description = "The same, with the cluster of your current kubectl context, joining your tailnet as gohome-dev"
 run = """
 echo "Running gohome locally with live reload on http://localhost:8080 ..."
 fnox exec --only TS_AUTHKEY -- watchexec -e go,html,css,tmpl,js -r -- go run cmd/main.go
@@ -37,13 +43,6 @@ description = "Run the application locally"
 run = """
 echo "Running gohome locally..."
 fnox exec --only TS_AUTHKEY -- go run cmd/main.go
-"""
-
-[tasks.go-run-demo]
-description = "Run the application in demo mode (without Kubernetes)"
-run = """
-echo "Running gohome in demo mode..."
-KUBECONFIG= fnox exec --only TS_AUTHKEY -- go run cmd/main.go
 """
 
 [tasks.test]
@@ -224,7 +223,7 @@ echo "Testing demo mode setup..."
 echo "Building binary..."
 mise run build
 echo "Running health check..."
-KUBECONFIG= fnox exec --only TS_AUTHKEY -- timeout 10s ./bin/gohome &
+KUBECONFIG=none TSNET_ENABLED=false timeout 10s ./bin/gohome &
 sleep 3
 curl -f http://localhost:8080/health || echo "Health check failed"
 pkill gohome || true

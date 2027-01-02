@@ -313,12 +313,13 @@ mise setup
 # Install dependencies
 mise deps
 
-# Run locally (requires kubeconfig for your cluster)
-export KUBECONFIG=/path/to/your/kubeconfig
-mise go-run
+# Run with made-up ingresses, restarting as files change.
+# Needs no Kubernetes, Tailscale or secrets
+mise run dev
 
-# Run in demo mode (no Kubernetes required)
-mise go-run-demo
+# The same with your cluster, as a node on your tailnet (needs a kubeconfig and TS_AUTHKEY)
+export KUBECONFIG=/path/to/your/kubeconfig
+mise run dev:live
 
 # Or use Docker Compose for containerized development
 mise dev-up

@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-mise run dev          # Run locally with live reload (watchexec)
+mise run dev          # Run with made-up ingresses and live reload (watchexec). No cluster, tailnet or secrets
+mise run dev:live     # The same with the real cluster, joining the tailnet as gohome-dev
 mise run go-run       # Run locally without reload
-mise run go-run-demo  # Run without Kubernetes (demo mode, KUBECONFIG=)
 mise run build        # Build binary to bin/gohome
 mise run test         # go test -v -race ./...
 mise run fmt          # go fmt ./...
@@ -76,6 +76,7 @@ Public repo only: `GITOPS_TOKEN` belongs in the `release` environment (version t
 | `METRICS_PORT` | — | Serve `/metrics` on this port only; unset serves it with the page. `k8s/` sets 9000, as the metrics name visitors |
 | `NAMESPACE` | `default` | K8s namespace to watch |
 | `CONFIG_MAP_NAME` | `gohome-config` | ConfigMap for bookmarks/title |
+| `TSNET_ENABLED` | `true` | `false` serves only `PORT`, without joining a tailnet |
 | `TSNET_HOSTNAME` | `gohome` | Tailscale node name |
 | `TSNET_ADDR` | `:443` | tsnet listener address |
 | `TS_STATE_DIR` | — | Persistent tsnet state directory |
